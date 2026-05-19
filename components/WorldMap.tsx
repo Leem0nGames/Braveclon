@@ -87,12 +87,12 @@ export default function WorldMap({ completedStages, onSelectStage }: WorldMapPro
       {MAP_NODES.map((node, idx) => {
         const isUnlocked = node.isUnlocked || completedStages.includes(node.id - 1) || idx === 0;
         const isCompleted = completedStages.includes(node.id);
-        const isSelectable = isUnlocked && !isCompleted;
+        const isSelectable = isUnlocked;
         
         return (
-          <motion.div
+          <motion.button
             key={node.id}
-            className={`absolute transform -translate-x-1/2 -translate-y-1/2 ${isSelectable ? 'cursor-pointer group' : 'cursor-default'}`}
+            className={`absolute transform -translate-x-1/2 -translate-y-1/2 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-yellow-400 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-900 ${isSelectable ? 'cursor-pointer group' : 'cursor-not-allowed'}`}
             style={{ left: `${node.x}%`, top: `${node.y}%` }}
             initial={{ scale: 0 }}
             animate={{ scale: 1 }}
@@ -100,6 +100,8 @@ export default function WorldMap({ completedStages, onSelectStage }: WorldMapPro
             whileHover={isSelectable ? { scale: 1.1 } : undefined}
             whileTap={isSelectable ? { scale: 0.95 } : undefined}
             onClick={() => isSelectable && onSelectStage(node.id)}
+            disabled={!isSelectable}
+            aria-label={`Quest: ${node.area}${isCompleted ? ' (Completed)' : ''}, Cost: ${node.energy} Energy`}
           >
             {/* Node glow */}
             {isSelectable && (
@@ -120,12 +122,12 @@ export default function WorldMap({ completedStages, onSelectStage }: WorldMapPro
               `}
             >
               {/* Inner icon */}
-              <div className="text-xl">{isCompleted ? '✓' : isSelectable ? '⚔️' : '🔒'}</div>
+              <div className="text-xl" aria-hidden="true">{isCompleted ? '✓' : isSelectable ? '⚔️' : '🔒'}</div>
               
               {/* Locked overlay */}
               {!isUnlocked && (
                 <div className="absolute inset-0 bg-black/50 rounded-full flex items-center justify-center">
-                  <span className="text-zinc-500 text-xs">🔒</span>
+                  <span className="text-zinc-500 text-xs" aria-hidden="true">🔒</span>
                 </div>
               )}
             </div>
@@ -137,10 +139,10 @@ export default function WorldMap({ completedStages, onSelectStage }: WorldMapPro
             `}>
               <div className="font-bold">{node.area}</div>
               <div className={`text-[10px] font-mono ${isSelectable ? 'text-emerald-400' : 'text-zinc-500'}`}>
-                ⚡ {node.energy}
+                <span aria-hidden="true">⚡</span> {node.energy}
               </div>
             </div>
-          </motion.div>
+          </motion.button>
         );
       })}
 

@@ -40,6 +40,7 @@ function NavButton({ icon, label, isActive, onClick, ariaCurrent }: { icon: Reac
   return (
     <button 
       onClick={onClick}
+      aria-label={label}
       aria-current={ariaCurrent}
       className={`flex flex-col items-center justify-center w-16 h-14 transition-colors ${
         isActive ? 'text-emerald-400' : 'text-zinc-500 hover:text-zinc-300'

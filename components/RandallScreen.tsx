@@ -7,6 +7,7 @@ interface RandallScreenProps {
   state: PlayerState;
   onBack: () => void;
   onPurchase: (price: number, currency: 'zel' | 'gems') => boolean;
+  onAlert?: (msg: string, variant: 'success' | 'error') => void;
 }
 
 type RandallTab = 'shop' | 'items' | 'craft' | 'merit';
@@ -20,7 +21,7 @@ const SHOP_ITEMS = [
   { id: 'metal_king', name: 'Metal God', price: 5000, currency: 'zel' as const, desc: 'MAX EXP fodder' },
 ];
 
-export default function RandallScreen({ state, onBack, onPurchase }: RandallScreenProps) {
+export default function RandallScreen({ state, onBack, onPurchase, onAlert }: RandallScreenProps) {
   const [activeTab, setActiveTab] = useState<RandallTab>('shop');
 
   const tabs: { id: RandallTab; label: string; icon: string }[] = [
@@ -34,7 +35,11 @@ export default function RandallScreen({ state, onBack, onPurchase }: RandallScre
     <div className="flex flex-col h-full">
       {/* Header */}
       <div className="flex items-center justify-between px-4 py-3 bg-gradient-to-r from-zinc-900 via-zinc-800 to-zinc-900 border-b border-zinc-700/50">
-        <button onClick={onBack} className="text-amber-400 font-bold text-sm">
+        <button
+          onClick={onBack}
+          className="text-amber-400 font-bold text-sm hover:text-amber-300 transition-colors"
+          aria-label="Go back to home screen"
+        >
           ← BACK
         </button>
         <div className="text-center">
@@ -46,12 +51,18 @@ export default function RandallScreen({ state, onBack, onPurchase }: RandallScre
 
       {/* Resource Bar */}
       <div className="flex justify-center gap-4 px-4 py-2 bg-zinc-900/50 border-b border-zinc-800/50">
-        <div className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-green-500/10 border border-green-500/30">
-          <span className="text-green-400 text-sm">💰</span>
+        <div
+          className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-green-500/10 border border-green-500/30"
+          aria-label={`Zel: ${state.zel.toLocaleString()}`}
+        >
+          <span className="text-green-400 text-sm" aria-hidden="true">💰</span>
           <span className="text-xs font-bold text-green-300">{state.zel.toLocaleString()}</span>
         </div>
-        <div className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-purple-500/10 border border-purple-500/30">
-          <span className="text-purple-400 text-sm">💎</span>
+        <div
+          className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-purple-500/10 border border-purple-500/30"
+          aria-label={`Gems: ${state.gems}`}
+        >
+          <span className="text-purple-400 text-sm" aria-hidden="true">💎</span>
           <span className="text-xs font-bold text-purple-300">{state.gems}</span>
         </div>
       </div>
@@ -62,13 +73,17 @@ export default function RandallScreen({ state, onBack, onPurchase }: RandallScre
           <button
             key={tab.id}
             onClick={() => setActiveTab(tab.id)}
+            aria-pressed={activeTab === tab.id}
             className={`flex flex-col items-center justify-center p-2 rounded-lg transition-all ${
               activeTab === tab.id
                 ? 'bg-amber-500/20 border border-amber-500/50'
                 : 'hover:bg-zinc-800'
             }`}
           >
-            <div className={`text-lg ${activeTab === tab.id ? 'text-amber-400' : 'text-zinc-400'}`}>
+            <div
+              className={`text-lg ${activeTab === tab.id ? 'text-amber-400' : 'text-zinc-400'}`}
+              aria-hidden="true"
+            >
               {tab.icon}
             </div>
             <div className={`text-[8px] font-medium ${activeTab === tab.id ? 'text-amber-400' : 'text-zinc-500'}`}>
@@ -87,15 +102,18 @@ export default function RandallScreen({ state, onBack, onPurchase }: RandallScre
                 key={item.id}
                 onClick={() => {
                   if (onPurchase(item.price, item.currency)) {
-                    alert(`Purchased ${item.name}!`);
+                    onAlert?.(`Successfully purchased ${item.name}!`, 'success');
                   } else {
-                    alert('Not enough resources!');
+                    onAlert?.(`Not enough ${item.currency === 'gems' ? 'gems' : 'zel'} to purchase ${item.name}!`, 'error');
                   }
                 }}
-                className="w-full flex items-center justify-between p-3 rounded-xl bg-zinc-800/50 border border-zinc-700 hover:border-amber-500/50 transition-all"
+                className="w-full flex items-center justify-between p-3 rounded-xl bg-zinc-800/50 border border-zinc-700 hover:border-amber-500/50 transition-all focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:outline-none"
               >
                 <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-lg bg-zinc-700 flex items-center justify-center text-2xl">
+                  <div
+                    className="w-12 h-12 rounded-lg bg-zinc-700 flex items-center justify-center text-2xl"
+                    aria-hidden="true"
+                  >
                     {item.currency === 'gems' ? '💎' : '💰'}
                   </div>
                   <div className="text-left">
@@ -117,21 +135,21 @@ export default function RandallScreen({ state, onBack, onPurchase }: RandallScre
 
         {activeTab === 'items' && (
           <div className="text-center py-8 text-zinc-500">
-            <div className="text-4xl mb-4">🎒</div>
+            <div className="text-4xl mb-4" aria-hidden="true">🎒</div>
             <p className="text-sm">No items yet</p>
           </div>
         )}
 
         {activeTab === 'craft' && (
           <div className="text-center py-8 text-zinc-500">
-            <div className="text-4xl mb-4">🔨</div>
+            <div className="text-4xl mb-4" aria-hidden="true">🔨</div>
             <p className="text-sm">Crafting coming soon</p>
           </div>
         )}
 
         {activeTab === 'merit' && (
           <div className="text-center py-8 text-zinc-500">
-            <div className="text-4xl mb-4">⭐</div>
+            <div className="text-4xl mb-4" aria-hidden="true">⭐</div>
             <p className="text-sm">Merit shop coming soon</p>
           </div>
         )}

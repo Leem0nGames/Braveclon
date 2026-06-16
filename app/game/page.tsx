@@ -31,6 +31,7 @@ export default function GameApp() {
   const [battleStage, setBattleStage] = useState<number | null>(null);
   const [fusionTargetId, setFusionTargetId] = useState<string | null>(null);
   const [alertMessage, setAlertMessage] = useState<string | null>(null);
+  const [alertVariant, setAlertVariant] = useState<'success' | 'error'>('error');
   const [battleRewards, setBattleRewards] = useState<any>(null);
   const [showAlert, setShowAlert] = useState(false);
 
@@ -60,6 +61,7 @@ export default function GameApp() {
   };
 
   const handleSkip = () => {
+    setUser({ id: 'guest', email: '', username: 'Guest' } as any);
     setAuthLoaded(true);
   };
 
@@ -96,6 +98,13 @@ export default function GameApp() {
     }
   };
 
+  const triggerAlert = (message: string, variant: 'success' | 'error' = 'error') => {
+    setAlertMessage(message);
+    setAlertVariant(variant);
+    setShowAlert(true);
+    setTimeout(() => setShowAlert(false), 3000);
+  };
+
   const startBattle = (stageId: number) => {
     const stage = STAGES.find(s => s.id === stageId);
     if (!stage) return;
@@ -106,9 +115,7 @@ export default function GameApp() {
       setCurrentScreen('battle');
     } else {
       triggerHaptic('light');
-      setAlertMessage(`Not enough energy! You need ${stage.energy} ⚡ to start this quest.`);
-      setShowAlert(true);
-      setTimeout(() => setShowAlert(false), 3000);
+      triggerAlert(`Not enough energy! You need ${stage.energy} ⚡ to start this quest.`, 'error');
     }
   };
 
@@ -187,11 +194,7 @@ export default function GameApp() {
                 addUnit={addUnit}
                 spendGems={spendGems}
                 rollGacha={rollGacha}
-                onAlert={(msg) => {
-                  setAlertMessage(msg);
-                  setShowAlert(true);
-                  setTimeout(() => setShowAlert(false), 3000);
-                }}
+                onAlert={(msg) => triggerAlert(msg, 'error')}
               />
             )}
             {currentScreen === 'quest' && <QuestScreen onStartBattle={startBattle} />}
@@ -199,6 +202,7 @@ export default function GameApp() {
               <RandallScreen 
                 state={state} 
                 onBack={() => setCurrentScreen('home')}
+                onAlert={triggerAlert}
                 onPurchase={(price, currency) => {
                   if (currency === 'zel' && state.zel >= price) {
                     updateState({ zel: state.zel - price });
@@ -216,6 +220,7 @@ export default function GameApp() {
               <RandallScreen 
                 state={state} 
                 onBack={() => setCurrentScreen('home')}
+                onAlert={triggerAlert}
                 onPurchase={(price, currency) => {
                   if (currency === 'zel' && state.zel >= price) {
                     updateState({ zel: state.zel - price });
@@ -245,11 +250,7 @@ export default function GameApp() {
                   setFusionTargetId(null);
                   setCurrentScreen('units');
                 }}
-                onAlert={(msg) => {
-                  setAlertMessage(msg);
-                  setShowAlert(true);
-                  setTimeout(() => setShowAlert(false), 3000);
-                }}
+                onAlert={(msg) => triggerAlert(msg, 'error')}
               />
             )}
             {currentScreen === 'battle' && battleStage !== null && (
@@ -265,13 +266,29 @@ export default function GameApp() {
         
 
         {showAlert && alertMessage && (
-          <div className="fixed top-20 left-4 right-4 bg-red-950/90 backdrop-blur border border-red-800/50 rounded-lg p-3 shadow-lg animate-slideDown z-50">
+          <div className={`fixed top-20 left-4 right-4 backdrop-blur border rounded-lg p-3 shadow-lg animate-slideDown z-50 transition-colors ${
+            alertVariant === 'success'
+              ? 'bg-emerald-950/90 border-emerald-800/50'
+              : 'bg-red-950/90 border-red-800/50'
+          }`}>
             <div className="flex items-start gap-3">
-              <span className="text-2xl">⚠️</span>
+              <span className="text-2xl" aria-hidden="true">
+                {alertVariant === 'success' ? '✅' : '⚠️'}
+              </span>
               <div>
-                <p className="text-sm font-medium text-red-100">{alertMessage}</p>
+                <p className={`text-sm font-medium ${
+                  alertVariant === 'success' ? 'text-emerald-100' : 'text-red-100'
+                }`}>
+                  {alertMessage}
+                </p>
               </div>
-              <button onClick={() => setShowAlert(false)} className="ml-auto text-red-200 hover:text-red-100">
+              <button
+                onClick={() => setShowAlert(false)}
+                className={`ml-auto transition-colors ${
+                  alertVariant === 'success' ? 'text-emerald-200 hover:text-emerald-100' : 'text-red-200 hover:text-red-100'
+                }`}
+                aria-label="Close alert"
+              >
                 <X size={18} />
               </button>
             </div>

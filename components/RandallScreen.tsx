@@ -7,6 +7,7 @@ interface RandallScreenProps {
   state: PlayerState;
   onBack: () => void;
   onPurchase: (price: number, currency: 'zel' | 'gems') => boolean;
+  onAlert?: (message: string, variant: 'success' | 'error' | 'info' | 'warning') => void;
 }
 
 type RandallTab = 'shop' | 'items' | 'craft' | 'merit';
@@ -20,7 +21,7 @@ const SHOP_ITEMS = [
   { id: 'metal_king', name: 'Metal God', price: 5000, currency: 'zel' as const, desc: 'MAX EXP fodder' },
 ];
 
-export default function RandallScreen({ state, onBack, onPurchase }: RandallScreenProps) {
+export default function RandallScreen({ state, onBack, onPurchase, onAlert }: RandallScreenProps) {
   const [activeTab, setActiveTab] = useState<RandallTab>('shop');
 
   const tabs: { id: RandallTab; label: string; icon: string }[] = [
@@ -87,9 +88,9 @@ export default function RandallScreen({ state, onBack, onPurchase }: RandallScre
                 key={item.id}
                 onClick={() => {
                   if (onPurchase(item.price, item.currency)) {
-                    alert(`Purchased ${item.name}!`);
+                    onAlert?.(`Purchased ${item.name}!`, 'success');
                   } else {
-                    alert('Not enough resources!');
+                    onAlert?.('Not enough resources!', 'error');
                   }
                 }}
                 className="w-full flex items-center justify-between p-3 rounded-xl bg-zinc-800/50 border border-zinc-700 hover:border-amber-500/50 transition-all"

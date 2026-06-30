@@ -1,9 +1,10 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useGameState } from '@/lib/gameState';
 import { onAuthChange, getCurrentUser, AuthUser } from '@/lib/auth';
 import { X } from 'lucide-react';
+import { Alert } from '@/components/ui/Alert';
 import AuthScreen from '@/components/AuthScreen';
 import HomeScreen from '@/components/HomeScreen';
 import RandallScreen from '@/components/RandallScreen';
@@ -31,8 +32,20 @@ export default function GameApp() {
   const [battleStage, setBattleStage] = useState<number | null>(null);
   const [fusionTargetId, setFusionTargetId] = useState<string | null>(null);
   const [alertMessage, setAlertMessage] = useState<string | null>(null);
+  const [alertVariant, setAlertVariant] = useState<'success' | 'error' | 'info' | 'warning'>('error');
   const [battleRewards, setBattleRewards] = useState<any>(null);
   const [showAlert, setShowAlert] = useState(false);
+  const alertTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+  const triggerAlert = useCallback((message: string, variant: 'success' | 'error' | 'info' | 'warning' = 'error') => {
+    if (alertTimeoutRef.current) {
+      clearTimeout(alertTimeoutRef.current);
+    }
+    setAlertMessage(message);
+    setAlertVariant(variant);
+    setShowAlert(true);
+    alertTimeoutRef.current = setTimeout(() => setShowAlert(false), 3000);
+  }, []);
 
   // Check auth status on mount
   useEffect(() => {
@@ -60,6 +73,7 @@ export default function GameApp() {
   };
 
   const handleSkip = () => {
+    setUser({ id: 'guest' } as AuthUser);
     setAuthLoaded(true);
   };
 
@@ -106,9 +120,7 @@ export default function GameApp() {
       setCurrentScreen('battle');
     } else {
       triggerHaptic('light');
-      setAlertMessage(`Not enough energy! You need ${stage.energy} ⚡ to start this quest.`);
-      setShowAlert(true);
-      setTimeout(() => setShowAlert(false), 3000);
+      triggerAlert(`Not enough energy! You need ${stage.energy} ⚡ to start this quest.`, 'error');
     }
   };
 
@@ -187,11 +199,7 @@ export default function GameApp() {
                 addUnit={addUnit}
                 spendGems={spendGems}
                 rollGacha={rollGacha}
-                onAlert={(msg) => {
-                  setAlertMessage(msg);
-                  setShowAlert(true);
-                  setTimeout(() => setShowAlert(false), 3000);
-                }}
+                onAlert={(msg) => triggerAlert(msg, 'error')}
               />
             )}
             {currentScreen === 'quest' && <QuestScreen onStartBattle={startBattle} />}
@@ -199,6 +207,7 @@ export default function GameApp() {
               <RandallScreen 
                 state={state} 
                 onBack={() => setCurrentScreen('home')}
+                onAlert={triggerAlert}
                 onPurchase={(price, currency) => {
                   if (currency === 'zel' && state.zel >= price) {
                     updateState({ zel: state.zel - price });
@@ -216,6 +225,7 @@ export default function GameApp() {
               <RandallScreen 
                 state={state} 
                 onBack={() => setCurrentScreen('home')}
+                onAlert={triggerAlert}
                 onPurchase={(price, currency) => {
                   if (currency === 'zel' && state.zel >= price) {
                     updateState({ zel: state.zel - price });
@@ -245,11 +255,7 @@ export default function GameApp() {
                   setFusionTargetId(null);
                   setCurrentScreen('units');
                 }}
-                onAlert={(msg) => {
-                  setAlertMessage(msg);
-                  setShowAlert(true);
-                  setTimeout(() => setShowAlert(false), 3000);
-                }}
+                onAlert={(msg) => triggerAlert(msg, 'error')}
               />
             )}
             {currentScreen === 'battle' && battleStage !== null && (
@@ -265,16 +271,15 @@ export default function GameApp() {
         
 
         {showAlert && alertMessage && (
-          <div className="fixed top-20 left-4 right-4 bg-red-950/90 backdrop-blur border border-red-800/50 rounded-lg p-3 shadow-lg animate-slideDown z-50">
-            <div className="flex items-start gap-3">
-              <span className="text-2xl">⚠️</span>
-              <div>
-                <p className="text-sm font-medium text-red-100">{alertMessage}</p>
-              </div>
-              <button onClick={() => setShowAlert(false)} className="ml-auto text-red-200 hover:text-red-100">
-                <X size={18} />
-              </button>
-            </div>
+          <div className="fixed top-20 left-4 right-4 z-50 animate-slideDown">
+            <Alert
+              variant={alertVariant}
+              closeable
+              onClose={() => setShowAlert(false)}
+              className="shadow-2xl backdrop-blur-md"
+            >
+              {alertMessage}
+            </Alert>
           </div>
         )}
 
